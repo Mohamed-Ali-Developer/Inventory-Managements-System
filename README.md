@@ -7,52 +7,108 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
-## About Laravel
-
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
-
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
+# Medicine Inventory System
+ 
+A Laravel web application for managing a medicine inventory: batches with expiry dates, storage locations, sales, stock counts, damaged medicines, purchase orders, and automatic reports.
+ 
+> **Status:** work in progress. The database layer (migrations, models, factories, seeders) is finished and tested. Business rules and the user interface are planned.
+ 
+## Features
+ 
+### Done
+ 
+- Database schema with 20 tables (migrations) and Eloquent models
+- Soft delete for master data (employees, medicines, locations, suppliers, customers, batches, reports), so history stays intact
+- Factories for all models
+- Seeded system data: System employee (ID 1), "Stock Count Adjustment" supplier (ID 1), and default settings
+- Automated tests for the database layer
+ 
+### Planned
+ 
+- Sales with FEFO batch selection (earliest expiry first) and all-or-nothing rejection
+- Expiry alerts (60 and 30 days) and low-stock order alerts
+- Stock counts with manager approval
+- Controlled-medicine monthly limit per customer
+- Automatic PDF reports every 12 hours and a CEO dashboard
+- Arabic and English interface, responsive on desktop and mobile
+ 
+## Roles
+ 
+CEO, Sales Manager, Sales Employee, Warehouse Manager, Warehouse Employee, and a special System employee used for automatic records. The System employee cannot log in.
+ 
+## Requirements
+ 
+- PHP and Composer (see `composer.json` for the required version)
+- MySQL
+- Node.js and npm (for Vite)
+ 
+## Installation
+ 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone <your-repository-url>
+cd <project-folder>
+ 
+composer install
+npm install
+ 
+cp .env.example .env
+php artisan key:generate
 ```
-
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
+ 
+Open `.env` and set your database settings (`DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`). Then create the tables and the seed data:
+ 
+```bash
+php artisan migrate --seed
+```
+ 
+## Running the tests
+ 
+The tests use a **separate MySQL database**. They rebuild it on every run, so never point it at your real data.
+ 
+1. Create an empty MySQL database for tests (the project uses `medicine_inventory_test`).
+2. Check that `phpunit.xml` uses that database name.
+3. Run:
+ 
+```bash
+php artisan test
+```
+ 
+To run one test file:
+ 
+```bash
+php artisan test --filter=ConstraintsTest
+```
+ 
+### What the tests cover
+ 
+| Area | What is tested |
+|------|----------------|
+| Factories | Every factory creates a valid record |
+| Seeders | System employee, system supplier, default settings, safe to run twice |
+| Constraints | Unique batch number, one user per employee, required columns, valid roles, foreign key restrict, no negative quantity |
+| Models | Soft delete keeps history, relationships, stock count discrepancy |
+ 
+Why MySQL for tests: SQLite does not enforce `unsigned` columns, so a negative quantity would not be rejected there.
+ 
+## Project structure
+ 
+```
+app/Models/            Eloquent models
+database/migrations/   Table definitions
+database/factories/    Test data generators
+database/seeders/      System data (System employee, settings)
+tests/Feature/         Database, factory, seeder and model tests
+```
+ 
+## Key design rules
+ 
+- Master records are never hard-deleted. They are deactivated with Laravel soft delete.
+- Transaction records (sales, damage, transfers, counts) are never deleted.
+- A sale copies the medicine price at sale time, so later price changes do not affect old sales.
+- `batch_number` is unique across the whole system.
+- Stock updates must be atomic, so two employees can never sell more than the available quantity.
+ 
 ## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+ 
+Add a license here (for example MIT), or remove this section.
+ 
